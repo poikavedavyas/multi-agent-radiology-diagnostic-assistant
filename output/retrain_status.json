@@ -1,0 +1,13 @@
+{
+  "status": "success",
+  "checkpoint": "output/specialist_retrained_from_feedback.pth",
+  "best_val_acc": 0.9333333333333333,
+  "num_feedback_rows": 12,
+  "num_original_rows_used": 60,
+  "labels": [
+    "covid",
+    "no_tumor",
+    "non_covid",
+    "normal"
+  ]
+}

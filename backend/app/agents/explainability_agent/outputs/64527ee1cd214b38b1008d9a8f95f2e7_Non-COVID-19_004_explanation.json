@@ -1,0 +1,31 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/64527ee1cd214b38b1008d9a8f95f2e7_Non-COVID-19_004.png",
+  "predicted_class": "normal",
+  "predicted_index": 2,
+  "probability": 0.9999721050262451,
+  "coverage": 0.26551055908203125,
+  "mean_activation": 0.32437294721603394,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 0.9809644818305969
+    },
+    "modality": {
+      "label": "ct-scan",
+      "confidence": 0.7042625546455383
+    }
+  },
+  "specialist_result": {
+    "label": "normal",
+    "confidence": 1.0,
+    "predicted_index": 2,
+    "probabilities": [
+      2.3435381081071682e-05,
+      4.514822194323642e-06,
+      0.9999721050262451
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/64527ee1cd214b38b1008d9a8f95f2e7_Non-COVID-19_004_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/64527ee1cd214b38b1008d9a8f95f2e7_Non-COVID-19_004_overlay.png",
+  "justification": "Region: brain (0.98). Modality: ct-scan (0.70). Specialist decision: {'label': 'normal', 'confidence': 1.0, 'predicted_index': 2, 'probabilities': [2.3435381081071682e-05, 4.514822194323642e-06, 0.9999721050262451]}. Final prediction: normal with confidence 1.00. Grad-CAM attention covers 26.55% of the image with mean activation 0.32."
+}

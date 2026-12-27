@@ -1,0 +1,30 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/f8b9c8739a3c45fc9b9bc925f854f226_person1_virus_12.jpeg",
+  "predicted_class": "pneumonia",
+  "predicted_index": 1,
+  "probability": 0.9999816417694092,
+  "coverage": 0.2935956790123457,
+  "mean_activation": 0.4012012779712677,
+  "merged_result": {
+    "region": {
+      "label": "chest",
+      "confidence": 0.9999998807907104
+    },
+    "modality": {
+      "label": "x-ray",
+      "confidence": 0.9999973773956299
+    }
+  },
+  "specialist_result": {
+    "label": "pneumonia",
+    "confidence": 1.0,
+    "predicted_index": 1,
+    "probabilities": [
+      1.838979915191885e-05,
+      0.9999816417694092
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/f8b9c8739a3c45fc9b9bc925f854f226_person1_virus_12_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/f8b9c8739a3c45fc9b9bc925f854f226_person1_virus_12_overlay.png",
+  "justification": "Region: chest (1.00). Modality: x-ray (1.00). Specialist decision: {'label': 'pneumonia', 'confidence': 1.0, 'predicted_index': 1, 'probabilities': [1.838979915191885e-05, 0.9999816417694092]}. Final prediction: pneumonia with confidence 1.00. Grad-CAM attention covers 29.36% of the image with mean activation 0.40. Attention is concentrated in pulmonary regions, supporting pneumonia."
+}

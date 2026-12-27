@@ -1,0 +1,32 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/f0d5021ec0094684b5ce0837feb4940a_Te-aug-me_19.jpg",
+  "predicted_class": "meningioma",
+  "predicted_index": 1,
+  "probability": 0.8760352730751038,
+  "coverage": 0.20654296875,
+  "mean_activation": 0.30641648173332214,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 0.7381982803344727
+    },
+    "modality": {
+      "label": "mri",
+      "confidence": 0.9925025701522827
+    }
+  },
+  "specialist_result": {
+    "label": "miningioma",
+    "confidence": 0.876,
+    "predicted_index": 1,
+    "probabilities": [
+      0.0003620542702265084,
+      0.8760352730751038,
+      0.03153962269425392,
+      0.0920630395412445
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/f0d5021ec0094684b5ce0837feb4940a_Te-aug-me_19_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/f0d5021ec0094684b5ce0837feb4940a_Te-aug-me_19_overlay.png",
+  "justification": "Region: brain (0.74). Modality: mri (0.99). Specialist decision: {'label': 'miningioma', 'confidence': 0.876, 'predicted_index': 1, 'probabilities': [0.0003620542702265084, 0.8760352730751038, 0.03153962269425392, 0.0920630395412445]}. Final prediction: meningioma with confidence 0.88. Grad-CAM attention covers 20.65% of the image with mean activation 0.31. Attention highlights abnormal intracranial tissue, supporting tumor-related pathology."
+}

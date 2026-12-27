@@ -1,0 +1,31 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/e4b3578273834abe8de11f69dadec057_10008.png",
+  "predicted_class": "normal",
+  "predicted_index": 2,
+  "probability": 0.9990313053131104,
+  "coverage": 0.19207382202148438,
+  "mean_activation": 0.24665595591068268,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 0.9999998807907104
+    },
+    "modality": {
+      "label": "ct-scan",
+      "confidence": 1.0
+    }
+  },
+  "specialist_result": {
+    "label": "normal",
+    "confidence": 0.999,
+    "predicted_index": 2,
+    "probabilities": [
+      0.00029389996780082583,
+      0.000674838840495795,
+      0.9990313053131104
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/e4b3578273834abe8de11f69dadec057_10008_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/e4b3578273834abe8de11f69dadec057_10008_overlay.png",
+  "justification": "Region: brain (1.00). Modality: ct-scan (1.00). Specialist decision: {'label': 'normal', 'confidence': 0.999, 'predicted_index': 2, 'probabilities': [0.00029389996780082583, 0.000674838840495795, 0.9990313053131104]}. Final prediction: normal with confidence 1.00. Grad-CAM attention covers 19.21% of the image with mean activation 0.25."
+}

@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/uploads/*
+!data/uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+.DS_Store
+*.log
+datasets/
+*.pth
+*.pt
+*.ckpt
+*.zip

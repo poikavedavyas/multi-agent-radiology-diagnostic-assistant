@@ -1,0 +1,32 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/2f02fc4c8a684b2db010202edb7dd464_Tr-no_5.jpg",
+  "predicted_class": "no_tumor",
+  "predicted_index": 2,
+  "probability": 0.9999860525131226,
+  "coverage": 0.43815822625346434,
+  "mean_activation": 0.4534492790699005,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 1.0
+    },
+    "modality": {
+      "label": "mri",
+      "confidence": 0.9999996423721313
+    }
+  },
+  "specialist_result": {
+    "label": "no_tumor",
+    "confidence": 1.0,
+    "predicted_index": 2,
+    "probabilities": [
+      1.2736402823065873e-05,
+      4.772875286107592e-07,
+      0.9999860525131226,
+      7.013277354417369e-07
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/2f02fc4c8a684b2db010202edb7dd464_Tr-no_5_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/2f02fc4c8a684b2db010202edb7dd464_Tr-no_5_overlay.png",
+  "justification": "Region: brain (1.00). Modality: mri (1.00). Specialist decision: {'label': 'no_tumor', 'confidence': 1.0, 'predicted_index': 2, 'probabilities': [1.2736402823065873e-05, 4.772875286107592e-07, 0.9999860525131226, 7.013277354417369e-07]}. Final prediction: no_tumor with confidence 1.00. Grad-CAM attention covers 43.82% of the image with mean activation 0.45. Attention highlights abnormal intracranial tissue, supporting tumor-related pathology."
+}

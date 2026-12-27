@@ -1,0 +1,31 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/7803733a9d02409f99d9eb4f22e4914f_10049.png",
+  "predicted_class": "haemorrhagic",
+  "predicted_index": 0,
+  "probability": 0.9988217949867249,
+  "coverage": 0.1793212890625,
+  "mean_activation": 0.23163902759552002,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 1.0
+    },
+    "modality": {
+      "label": "ct-scan",
+      "confidence": 0.9999997615814209
+    }
+  },
+  "specialist_result": {
+    "label": "haemorrhagic",
+    "confidence": 0.9988,
+    "predicted_index": 0,
+    "probabilities": [
+      0.9988217949867249,
+      2.4540146114304662e-05,
+      0.0011536878300830722
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/7803733a9d02409f99d9eb4f22e4914f_10049_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/7803733a9d02409f99d9eb4f22e4914f_10049_overlay.png",
+  "justification": "Region: brain (1.00). Modality: ct-scan (1.00). Specialist decision: {'label': 'haemorrhagic', 'confidence': 0.9988, 'predicted_index': 0, 'probabilities': [0.9988217949867249, 2.4540146114304662e-05, 0.0011536878300830722]}. Final prediction: haemorrhagic with confidence 1.00. Grad-CAM attention covers 17.93% of the image with mean activation 0.23."
+}

@@ -1,0 +1,30 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/41b5084224aa4021866bed039fd215a8_Non-COVID-19_003.png",
+  "predicted_class": "covid",
+  "predicted_index": 1,
+  "probability": 0.9905686974525452,
+  "coverage": 0.5060768127441406,
+  "mean_activation": 0.5083321332931519,
+  "merged_result": {
+    "region": {
+      "label": "chest",
+      "confidence": 0.9939329028129578
+    },
+    "modality": {
+      "label": "mri",
+      "confidence": 0.9994114637374878
+    }
+  },
+  "specialist_result": {
+    "label": "covid",
+    "confidence": 0.9906,
+    "predicted_index": 1,
+    "probabilities": [
+      0.009431370534002781,
+      0.9905686974525452
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/41b5084224aa4021866bed039fd215a8_Non-COVID-19_003_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/41b5084224aa4021866bed039fd215a8_Non-COVID-19_003_overlay.png",
+  "justification": "Region: chest (0.99). Modality: mri (1.00). Specialist decision: {'label': 'covid', 'confidence': 0.9906, 'predicted_index': 1, 'probabilities': [0.009431370534002781, 0.9905686974525452]}. Final prediction: covid with confidence 0.99. Grad-CAM attention covers 50.61% of the image with mean activation 0.51. Attention is concentrated in lung regions, supporting a COVID-related finding."
+}

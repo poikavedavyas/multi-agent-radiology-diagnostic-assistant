@@ -1,0 +1,30 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/69b7e425b5e84e938a1003cb31b18872_IM-0005-0001.jpeg",
+  "predicted_class": "normal",
+  "predicted_index": 0,
+  "probability": 0.9224011898040771,
+  "coverage": 0.18263861695167474,
+  "mean_activation": 0.24227270483970642,
+  "merged_result": {
+    "region": {
+      "label": "chest",
+      "confidence": 0.9999866485595703
+    },
+    "modality": {
+      "label": "x-ray",
+      "confidence": 0.9999994039535522
+    }
+  },
+  "specialist_result": {
+    "label": "normal",
+    "confidence": 0.9224,
+    "predicted_index": 0,
+    "probabilities": [
+      0.9224011898040771,
+      0.07759885489940643
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/69b7e425b5e84e938a1003cb31b18872_IM-0005-0001_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/69b7e425b5e84e938a1003cb31b18872_IM-0005-0001_overlay.png",
+  "justification": "Region: chest (1.00). Modality: x-ray (1.00). Specialist decision: {'label': 'normal', 'confidence': 0.9224, 'predicted_index': 0, 'probabilities': [0.9224011898040771, 0.07759885489940643]}. Final prediction: normal with confidence 0.92. Grad-CAM attention covers 18.26% of the image with mean activation 0.24."
+}

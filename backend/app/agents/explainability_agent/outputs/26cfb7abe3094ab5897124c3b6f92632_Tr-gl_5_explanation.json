@@ -1,0 +1,32 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/26cfb7abe3094ab5897124c3b6f92632_Tr-gl_5.jpg",
+  "predicted_class": "glioma",
+  "predicted_index": 0,
+  "probability": 0.9983383417129517,
+  "coverage": 0.26688385009765625,
+  "mean_activation": 0.3472713530063629,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 0.9999977350234985
+    },
+    "modality": {
+      "label": "mri",
+      "confidence": 0.9999326467514038
+    }
+  },
+  "specialist_result": {
+    "label": "giloma",
+    "confidence": 0.9983,
+    "predicted_index": 0,
+    "probabilities": [
+      0.9983383417129517,
+      0.0016290447674691677,
+      2.0593426597770303e-05,
+      1.2037635315209627e-05
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/26cfb7abe3094ab5897124c3b6f92632_Tr-gl_5_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/26cfb7abe3094ab5897124c3b6f92632_Tr-gl_5_overlay.png",
+  "justification": "Region: brain (1.00). Modality: mri (1.00). Specialist decision: {'label': 'giloma', 'confidence': 0.9983, 'predicted_index': 0, 'probabilities': [0.9983383417129517, 0.0016290447674691677, 2.0593426597770303e-05, 1.2037635315209627e-05]}. Final prediction: glioma with confidence 1.00. Grad-CAM attention covers 26.69% of the image with mean activation 0.35. Attention highlights abnormal intracranial tissue, supporting tumor-related pathology."
+}

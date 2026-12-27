@@ -1,0 +1,32 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/16b712b185344dcba34c2057a664bcd7_Tr-pi_18.jpg",
+  "predicted_class": "pituitary",
+  "predicted_index": 3,
+  "probability": 0.9998928308486938,
+  "coverage": 0.3780937194824219,
+  "mean_activation": 0.40865659713745117,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 1.0
+    },
+    "modality": {
+      "label": "mri",
+      "confidence": 0.9999958276748657
+    }
+  },
+  "specialist_result": {
+    "label": "pituitary",
+    "confidence": 0.9999,
+    "predicted_index": 3,
+    "probabilities": [
+      1.5047803572088014e-06,
+      5.662355397362262e-05,
+      4.9048718210542575e-05,
+      0.9998928308486938
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/16b712b185344dcba34c2057a664bcd7_Tr-pi_18_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/16b712b185344dcba34c2057a664bcd7_Tr-pi_18_overlay.png",
+  "justification": "Region: brain (1.00). Modality: mri (1.00). Specialist decision: {'label': 'pituitary', 'confidence': 0.9999, 'predicted_index': 3, 'probabilities': [1.5047803572088014e-06, 5.662355397362262e-05, 4.9048718210542575e-05, 0.9998928308486938]}. Final prediction: pituitary with confidence 1.00. Grad-CAM attention covers 37.81% of the image with mean activation 0.41. Attention highlights abnormal intracranial tissue, supporting tumor-related pathology."
+}

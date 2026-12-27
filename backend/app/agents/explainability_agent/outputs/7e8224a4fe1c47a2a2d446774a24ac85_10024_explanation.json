@@ -1,0 +1,31 @@
+{
+  "image_path": "/Users/vedavyaspoika12/Desktop/data/uploads/7e8224a4fe1c47a2a2d446774a24ac85_10024.png",
+  "predicted_class": "ischaemic",
+  "predicted_index": 1,
+  "probability": 0.9963746666908264,
+  "coverage": 0.24748611450195312,
+  "mean_activation": 0.30822694301605225,
+  "merged_result": {
+    "region": {
+      "label": "brain",
+      "confidence": 1.0
+    },
+    "modality": {
+      "label": "ct-scan",
+      "confidence": 1.0
+    }
+  },
+  "specialist_result": {
+    "label": "ischaemic",
+    "confidence": 0.9964,
+    "predicted_index": 1,
+    "probabilities": [
+      0.003624795936048031,
+      0.9963746666908264,
+      4.4034041479790176e-07
+    ]
+  },
+  "heatmap_path": "backend/app/agents/explainability_agent/outputs/7e8224a4fe1c47a2a2d446774a24ac85_10024_heatmap.png",
+  "overlay_path": "backend/app/agents/explainability_agent/outputs/7e8224a4fe1c47a2a2d446774a24ac85_10024_overlay.png",
+  "justification": "Region: brain (1.00). Modality: ct-scan (1.00). Specialist decision: {'label': 'ischaemic', 'confidence': 0.9964, 'predicted_index': 1, 'probabilities': [0.003624795936048031, 0.9963746666908264, 4.4034041479790176e-07]}. Final prediction: ischaemic with confidence 1.00. Grad-CAM attention covers 24.75% of the image with mean activation 0.31."
+}
