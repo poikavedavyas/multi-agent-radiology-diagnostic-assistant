@@ -1,5 +1,7 @@
+
 from typing import Any, TypedDict
 import torch
+
 
 class AppState(TypedDict, total=False):
     filename: str
@@ -28,6 +30,8 @@ class AppState(TypedDict, total=False):
     explanation: dict[str, Any]
 
     final_evaluation: dict[str, Any]
+    specialist_clinical_report: dict[str, Any]
+
     report_status: str
     report_error: str
     explainability_status: str

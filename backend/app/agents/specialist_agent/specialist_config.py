@@ -13,7 +13,7 @@ class PneumoniaConfig:
     lr: float = 1e-3
     weight_decay: float = 1e-5
     model_path: str = "backend/app/agents/specialist_agent/pneumonia_classifier.pth"
-    class_names: tuple = ("normal", "pneumonia")
+    class_names: tuple = ("NORMAL", "PNEUMONIA")
 
 @dataclass
 class COVIDConfig:
@@ -24,7 +24,7 @@ class COVIDConfig:
     lr: float = 1e-3
     weight_decay: float = 1e-5
     model_path: str = "backend/app/agents/specialist_agent/covid_classifier.pth"
-    class_names: tuple = ("normal", "covid")
+    class_names: tuple = ("covid", "non-covid")
 
 @dataclass
 class StrokeConfig:
@@ -35,7 +35,7 @@ class StrokeConfig:
     lr: float = 1e-3
     weight_decay: float = 1e-5
     model_path: str = "backend/app/agents/specialist_agent/stroke_classifier.pth"
-    class_names: tuple = ("haemorrhagic", "ischaemic", "normal")
+    class_names: tuple = ("haemorrhagic", "ischemic", "normal")
 
 @dataclass
 class TumorConfig:
@@ -46,7 +46,7 @@ class TumorConfig:
     lr: float = 1e-3
     weight_decay: float = 1e-5
     model_path: str = "backend/app/agents/specialist_agent/tumor_classifier.pth"
-    class_names: tuple = ("giloma", "miningioma", "no_tumor", "pituitary")
+    class_names: tuple = ("glioma", "meningioma", "no_tumor", "pituitary")
 
 @dataclass
 class SpecialistAgentState:

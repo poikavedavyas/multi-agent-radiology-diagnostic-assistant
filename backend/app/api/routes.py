@@ -185,10 +185,11 @@ async def predict_specialist(file: UploadFile = File(...)):
             tmp_path = tmp.name
 
         try:
-            tensor_specialist = preprocess_image_for_model(tmp_path)
-            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            tensor_specialist = tensor_specialist.to(device)
-            state = specialist.predict(tensor_specialist, region_name, modality_name)
+            state = specialist.predict(
+            tmp_path,
+            region_name,
+            modality_name,
+        )
         finally:
             os.remove(tmp_path)
 

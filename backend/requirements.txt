@@ -8,3 +8,6 @@ streamlit
 pandas
 numpy
 pillow
+langgraph
+groq
+grad-cam

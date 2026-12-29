@@ -14,3 +14,15 @@ datasets/
 *.pt
 *.ckpt
 *.zip
+
+# Generated explainability outputs
+backend/app/agents/explainability_agent/outputs/*
+!backend/app/agents/explainability_agent/outputs/.gitkeep
+
+# Runtime feedback and reports
+data/feedback_log.jsonl
+data/final_reports.jsonl
+
+# Environment-specific secrets
+.env.*
+!.env.example

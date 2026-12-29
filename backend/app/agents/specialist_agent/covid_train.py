@@ -1,185 +1,304 @@
-# backend/app/agents/specialist_agent/train_covid.py
 
+# backend/app/agents/specialist_agent/covid_train.py
 
+import os
+import random
+
+import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
-import numpy as np
-
 
 from backend.app.agents.specialist_agent.specialist_model import COVIDClassifier
 from backend.app.agents.specialist_agent.specialist_config import COVIDConfig
 
 
+def stratified_split(targets, seed=42):
+    """Create reproducible 70/15/15 splits while preserving class proportions."""
+
+    rng = np.random.default_rng(seed)
+
+    train_indices = []
+    val_indices = []
+    test_indices = []
+
+    targets = np.array(targets)
+
+    for class_id in np.unique(targets):
+        indices = np.where(targets == class_id)[0]
+        rng.shuffle(indices)
+
+        n = len(indices)
+        n_train = int(0.70 * n)
+        n_val = int(0.15 * n)
+
+        train_indices.extend(indices[:n_train])
+        val_indices.extend(indices[n_train:n_train + n_val])
+        test_indices.extend(indices[n_train + n_val:])
+
+    rng.shuffle(train_indices)
+    rng.shuffle(val_indices)
+    rng.shuffle(test_indices)
+
+    return train_indices, val_indices, test_indices
+
 
 def train_covid():
+    seed = 42
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
     cfg = COVIDConfig()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    
+
     print(f"Using device: {device}")
-    
-    # Preprocessing WITH augmentation
+
+    dataset_dir = "backend/app/datasets/specialist_agent/covid_ct"
+
+    # Training augmentation must happen before normalization.
     train_tfm = transforms.Compose([
         transforms.Resize((cfg.image_size, cfg.image_size)),
-        transforms.ToTensor(),
-        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
         transforms.RandomHorizontalFlip(),
         transforms.RandomRotation(10),
+        transforms.ToTensor(),
+        transforms.Normalize(
+            [0.485, 0.456, 0.406],
+            [0.229, 0.224, 0.225]
+        ),
     ])
-    
-    # Preprocessing WITHOUT augmentation
-    val_tfm = transforms.Compose([
+
+    # Validation and testing must not use random augmentation.
+    eval_tfm = transforms.Compose([
         transforms.Resize((cfg.image_size, cfg.image_size)),
         transforms.ToTensor(),
-        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+        transforms.Normalize(
+            [0.485, 0.456, 0.406],
+            [0.229, 0.224, 0.225]
+        ),
     ])
-    
-    # Load dataset (2 classes: normal, covid)
-    dataset_dir = "backend/app/datasets/specialist_agent/covid_ct"
-    
-    print(f"\nLoading dataset from: {dataset_dir}")
-    
-    # Load all images
-    dataset = datasets.ImageFolder(dataset_dir, transform=train_tfm)
-    n = len(dataset)
-    print(f"Total dataset size: {n}")
-    
-    print(f"Classes: {dataset.classes}")  # ['normal', 'covid']
-    
-    # Auto-split: 70% train, 15% val, 15% test
-    n_train = int(0.7 * n)
-    n_val = int(0.15 * n)
-    n_test = n - n_train - n_val
-    
-    print(f"Splitting: Train={n_train}, Val={n_val}, Test={n_test}")
-    
-    # Auto-split dataset (3-way split)
-    train_set, val_set, test_set = random_split(dataset, [n_train, n_val, n_test])
-    
-    print(f"Split complete!")
-    
-    print(f"\nTraining dataset size: {len(train_set)}")
-    print(f"Validation dataset size: {len(val_set)}")
-    print(f"Test dataset size: {len(test_set)}")
-    
-    # Count classes for class weights (FIX imbalance)
-    classes = {'non-covid': 0, 'covid': 0}
-    for _, y in train_set:
-        class_name = dataset.classes[y]
-        classes[class_name] += 1
-    
-    print(f"Classes: non-covid={classes['non-covid']}, covid={classes['covid']}")
-    
-    # Model (2 classes) - ResNet18
+
+    # Load once without transformations to inspect labels and split indices.
+    base_dataset = datasets.ImageFolder(dataset_dir)
+
+    print(f"\nDataset: {dataset_dir}")
+    print(f"Classes: {base_dataset.classes}")
+    print(f"Class mapping: {base_dataset.class_to_idx}")
+    print(f"Total images: {len(base_dataset)}")
+
+    if len(base_dataset.classes) != cfg.num_classes:
+        raise ValueError("Dataset class count does not match COVIDConfig.")
+
+    if tuple(base_dataset.classes) != cfg.class_names:
+        raise ValueError(
+            f"Class order mismatch. Dataset: {base_dataset.classes}, "
+            f"Config: {cfg.class_names}"
+        )
+
+    # Create deterministic, stratified splits.
+    train_indices, val_indices, test_indices = stratified_split(
+        base_dataset.targets,
+        seed=seed
+    )
+
+    print(
+        f"\nSplit sizes: Train={len(train_indices)}, "
+        f"Validation={len(val_indices)}, Test={len(test_indices)}"
+    )
+
+    # Create separate dataset objects so validation/test never get augmentation.
+    train_dataset = datasets.ImageFolder(
+        dataset_dir,
+        transform=train_tfm
+    )
+
+    eval_dataset = datasets.ImageFolder(
+        dataset_dir,
+        transform=eval_tfm
+    )
+
+    train_set = Subset(train_dataset, train_indices)
+    val_set = Subset(eval_dataset, val_indices)
+    test_set = Subset(eval_dataset, test_indices)
+
+    # Calculate class weights using the actual ImageFolder class mapping.
+    class_counts = np.bincount(
+        np.array(base_dataset.targets)[train_indices],
+        minlength=cfg.num_classes
+    )
+
+    if np.any(class_counts == 0):
+        raise ValueError("A class has no training samples.")
+
+    print("\nTraining samples per class:")
+    for class_name, class_id in base_dataset.class_to_idx.items():
+        print(f"{class_name}: {class_counts[class_id]}")
+
+    total = class_counts.sum()
+
+    class_weights = torch.tensor(
+        total / (cfg.num_classes * class_counts),
+        dtype=torch.float32
+    ).to(device)
+
+    print(f"Class weights: {class_weights.cpu().tolist()}")
+
+    # Build the ResNet18 classifier.
     model = COVIDClassifier(num_classes=cfg.num_classes).to(device)
-    
-    # UNFREEZE model (fine-tune all layers)
-    for param in model.model.parameters():
-        param.requires_grad = True
-    
-    # LOSS WITH CLASS WEIGHTS (fix imbalance)
-    class_weights = torch.tensor([
-        classes['covid'] / classes['non-covid'],      # non-covid weight
-        classes['non-covid'] / classes['covid'],      # covid weight
-    ], dtype=torch.float32).to(device)
-    
+
     criterion = nn.CrossEntropyLoss(weight=class_weights)
-    
-    # Optimizer (lr = 1e-3)
-    optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr)
-    
-    # Add scheduler
-    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=3, gamma=0.1)
-    
-    # DataLoaders (train, val, test - 3 DataLoaders!)
-    train_loader = DataLoader(train_set, batch_size=cfg.batch_size, shuffle=True, num_workers=4)
-    val_loader = DataLoader(val_set, batch_size=cfg.batch_size, shuffle=False, num_workers=2)
-    test_loader = DataLoader(test_set, batch_size=cfg.batch_size, shuffle=False, num_workers=2)
-    
-    best_val_acc = 0.0
-    
-    print(f"\nTraining COVID for {cfg.epochs} epochs (2 classes)...")
-    print(f"Classes: normal, covid")
-    print(f"Model: ResNet18 (11.7M params)")
-    
+
+    optimizer = torch.optim.Adam(
+        model.parameters(),
+        lr=cfg.lr,
+        weight_decay=cfg.weight_decay
+    )
+
+    scheduler = torch.optim.lr_scheduler.StepLR(
+        optimizer,
+        step_size=3,
+        gamma=0.1
+    )
+
+    # num_workers=0 is safer for this macOS environment.
+    train_loader = DataLoader(
+        train_set,
+        batch_size=cfg.batch_size,
+        shuffle=True,
+        num_workers=0
+    )
+
+    val_loader = DataLoader(
+        val_set,
+        batch_size=cfg.batch_size,
+        shuffle=False,
+        num_workers=0
+    )
+
+    test_loader = DataLoader(
+        test_set,
+        batch_size=cfg.batch_size,
+        shuffle=False,
+        num_workers=0
+    )
+
+    candidate_path = (
+        "backend/app/agents/specialist_agent/"
+        "covid_classifier_candidate.pth"
+    )
+
+    os.makedirs(os.path.dirname(candidate_path), exist_ok=True)
+
+    best_val_acc = -1.0
+
+    print(f"\nTraining COVID for {cfg.epochs} epochs...")
+    print(f"Model: ResNet18")
+    print(f"Class names: {base_dataset.classes}")
+
     for epoch in range(cfg.epochs):
+        # Training
         model.train()
+
         total_loss = 0.0
         correct = 0
-        total = 0
-        
-        # Training
+        total_samples = 0
+
         for x, y in train_loader:
-            x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+            x = x.to(device)
+            y = y.to(device)
+
             optimizer.zero_grad()
-            
-            out = model(x)
-            loss = criterion(out, y)
-            
+
+            outputs = model(x)
+            loss = criterion(outputs, y)
+
             loss.backward()
             optimizer.step()
-            
+
             total_loss += loss.item() * x.size(0)
-            correct += (out.argmax(dim=1) == y).sum().item()
-            total += y.size(0)
-        
-        # Update learning rate
+            correct += (outputs.argmax(dim=1) == y).sum().item()
+            total_samples += y.size(0)
+
+        train_loss = total_loss / total_samples
+        train_acc = correct / total_samples
+
         scheduler.step()
-        
-        train_acc = correct / total
-        train_loss = total_loss / total
-        
+
         # Validation
         model.eval()
+
         val_correct = 0
         val_total = 0
         val_loss = 0.0
-        
+
         with torch.no_grad():
             for x, y in val_loader:
-                x, y = x.to(device), y.to(device)
-                out = model(x)
-                loss = criterion(out, y)
-                
+                x = x.to(device)
+                y = y.to(device)
+
+                outputs = model(x)
+                loss = criterion(outputs, y)
+
                 val_loss += loss.item() * x.size(0)
-                val_correct += (out.argmax(dim=1) == y).sum().item()
+                val_correct += (outputs.argmax(dim=1) == y).sum().item()
                 val_total += y.size(0)
-        
+
         val_acc = val_correct / val_total
         val_loss = val_loss / val_total
-        
-        # Save best model
+
+        # Save the best candidate checkpoint, not the production checkpoint.
         if val_acc > best_val_acc:
             best_val_acc = val_acc
-            torch.save(model.state_dict(), cfg.model_path)
-            print(f"✓ Saved best model with val_acc={val_acc:.4f}")
-        
-        print(f"Epoch {epoch+1}/{cfg.epochs}")
-        print(f"  Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.4f}")
-        print(f"  Val Loss: {val_loss:.4f} | Val Acc: {val_acc:.4f}")
-    
+
+            best_state = {
+                key: value.detach().cpu().clone()
+                for key, value in model.state_dict().items()
+            }
+
+            torch.save(best_state, candidate_path)
+
+            print(f"Saved best candidate: val_acc={val_acc:.4f}")
+
+        print(f"\nEpoch {epoch + 1}/{cfg.epochs}")
+        print(f"Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.4f}")
+        print(f"Val Loss:   {val_loss:.4f} | Val Acc:   {val_acc:.4f}")
+
     print(f"\nBest validation accuracy: {best_val_acc:.4f}")
-    print(f"Model saved to: {cfg.model_path}")
-    
-    # Test on final model (evaluate on TEST set) ✨ NEW CODE
-    print(f"\nTesting final model on test set...")
+    print(f"Candidate checkpoint: {candidate_path}")
+
+    # Reload the best checkpoint before testing.
+    best_checkpoint = torch.load(
+        candidate_path,
+        map_location=device,
+        weights_only=True
+    )
+
+    model.load_state_dict(best_checkpoint, strict=True)
     model.eval()
+
     test_correct = 0
     test_total = 0
-    
+
     with torch.no_grad():
         for x, y in test_loader:
-            x, y = x.to(device), y.to(device)
-            out = model(x)
-            test_correct += (out.argmax(dim=1) == y).sum().item()
-            test_total += y.size(0)
-    
-    test_acc = test_correct / test_total
-    print(f"Test Accuracy: {test_acc:.4f}")
-    
-    return model
+            x = x.to(device)
+            y = y.to(device)
 
+            outputs = model(x)
+            test_correct += (outputs.argmax(dim=1) == y).sum().item()
+            test_total += y.size(0)
+
+    test_acc = test_correct / test_total
+
+    print(f"\nBest candidate test accuracy: {test_acc:.4f}")
+    print("Existing production checkpoint was not modified.")
+
+    return model
 
 
 if __name__ == "__main__":

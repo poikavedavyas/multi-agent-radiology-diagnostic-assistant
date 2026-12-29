@@ -3,3 +3,6 @@ requests
 python-dotenv
 pandas
 pillow
+torch==2.12.0
+torchvision==0.27.0
+reportlab

@@ -1,12 +1,20 @@
+
 import os
 import base64
+from pathlib import Path
+
 from groq import Groq
+from dotenv import load_dotenv
+
 from backend.app.agents.evaluation_agent.schemas import RadiologyAuditResult
+
+load_dotenv(Path(__file__).resolve().parents[4] / ".env")
 
 
 def encode_image_to_base64(image_path: str) -> str:
     if not image_path or not os.path.exists(image_path):
         return ""
+
     with open(image_path, "rb") as f:
         return base64.b64encode(f.read()).decode("utf-8")
 
@@ -14,76 +22,83 @@ def encode_image_to_base64(image_path: str) -> str:
 class RadiologyAuditEvaluator:
     def __init__(
         self,
-        vision_model="meta-llama/llama-4-scout-17b-16e-instruct",
-        text_fallback_model="llama-3.3-70b-versatile",
+        vision_model=None,
+        text_fallback_model="openai/gpt-oss-120b",
     ):
         self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
         self.vision_model = vision_model
         self.text_fallback_model = text_fallback_model
 
-    def build_prompt(self, diagnostic_report, explanation, specialist_selected_model):
-        # explanation may now contain audit_metrics with dice/iou
-        audit_metrics = explanation.get("audit_metrics", {}) if isinstance(explanation, dict) else {}
+    def build_prompt(
+        self,
+        diagnostic_report,
+        explanation,
+        specialist_selected_model,
+    ):
+        audit_metrics = (
+            explanation.get("audit_metrics", {})
+            if isinstance(explanation, dict)
+            else {}
+        )
 
         metrics_text = ""
+
         if audit_metrics and audit_metrics.get("error") is None:
             dice = audit_metrics.get("dice", 0.0)
             iou = audit_metrics.get("iou", 0.0)
 
             metrics_text = f"""
-Quantitative overlap metrics (computed from the original image and Grad-CAM):
-- Dice coefficient: {dice:.3f}  (0 = no overlap, 1 = perfect overlap)
-- IoU: {iou:.3f}  (0 = no overlap, 1 = perfect overlap)
+Exploratory intensity-based proxy overlap metrics:
+- Dice: {dice:.3f}
+- IoU: {iou:.3f}
 
-Use these numbers to guide your heatmap verification:
+IMPORTANT:
+These metrics are NOT calculated against ground-truth lesion annotations.
+They must not be treated as verified lesion overlap.
 
-- overlap_score (0–10) should primarily reflect the Dice coefficient:
-  * Dice ≥ 0.75 → overlap_score ≈ 8–10 (good/excellent overlap)
-  * 0.50 ≤ Dice < 0.75 → overlap_score ≈ 5–7 (moderate overlap)
-  * Dice < 0.50 → overlap_score ≈ 0–4 (poor overlap)
+Use them only as exploratory indicators:
+- Dice >= 0.75: higher proxy overlap
+- Dice between 0.50 and 0.75: moderate proxy overlap
+- Dice < 0.50: lower proxy overlap
 
-- In the 'notes' field, write a short clinical-style interpretation that:
-  * Explicitly mentions the Dice and IoU values.
-  * States whether the overlap is acceptable, moderate, or poor.
-  * Explains how this affects trust in the AI diagnosis.
-  Examples:
-    - "Dice = 0.78, IoU = 0.64 → good overlap between the heatmap and the suspected lesion region. This supports accepting the AI diagnosis as clinically plausible."
-    - "Dice = 0.52, IoU = 0.35 → moderate-to-poor overlap. The heatmap only partially covers the hyperdense area. The AI diagnosis may be plausible but should be interpreted cautiously and reviewed by a clinician."
-    - "Dice = 0.30, IoU = 0.18 → poor overlap. The heatmap does not convincingly cover the lesion region. This weakens confidence in the AI diagnosis and suggests the report should be reviewed carefully."
+Explicitly mention this limitation in heatmap_verification.notes.
+Do not claim that these metrics establish clinical localization accuracy.
 """
         else:
             metrics_text = """
-No quantitative overlap metrics are available. Base your heatmap assessment purely on visual inspection of the original scan and Grad-CAM heatmap.
-In the 'notes' field, still provide a clear clinical-style interpretation of how well the heatmap appears to align with the lesion and whether this supports the AI diagnosis.
+No quantitative overlap metrics are available.
+Assess the images qualitatively without inventing Dice or IoU values.
 """
 
         return f"""
-You are a senior radiologist performing a structured clinical audit of an AI diagnostic output.
+You are a senior radiologist performing a structured audit
+of an AI-generated radiology diagnostic output.
 
-You will be given:
-1. The original scan image.
-2. The Grad-CAM heatmap image.
-3. A structured diagnostic report with predicted disease, confidence, anatomy, and modality.
-4. Explainability context and (if available) quantitative overlap metrics (Dice and IoU).
+Evaluate:
+1. Diagnostic plausibility.
+2. Anatomical alignment.
+3. Heatmap coverage.
+4. Feature relevance.
+5. Explanation quality.
+6. Clinical consistency.
+7. Overall trustworthiness.
 
-Tasks:
-- Assess whether the diagnosis is clinically supported.
-- Verify whether the heatmap is aligned with the disease-relevant anatomical region.
-- Evaluate lesion localization, overlap quality, feature relevance, and explanation plausibility.
-- Use the provided Dice and IoU metrics (if present) to inform your judgment about overlap quality.
-- Produce a seven-step clinical audit.
-- Return a trustworthiness score from 0 to 10.
-- Return one verdict: TRUST, REVIEW, or REJECT.
-- Provide a senior radiologist recommendation.
+Return exactly seven audit steps.
+
+Return:
+- trustworthiness_score from 0 to 10
+- verdict: TRUST, REVIEW, or REJECT
+- clinical_review_recommendation
+- summary
 
 Important:
-- Be clinically grounded.
-- Use the original image and heatmap together, not one alone.
-- If the report mentions a side or region, verify whether the heatmap supports that side/region.
-- If quantitative metrics are present in the explainability context, interpret them carefully.
-- In heatmap_verification.overlap_score, encode the overlap quality (0–10), primarily driven by the Dice coefficient as described above.
-- In heatmap_verification.notes, write a concise clinical-style interpretation that explicitly mentions Dice and IoU and states whether the overlap is acceptable, moderate, or poor, and what that implies for trusting the AI diagnosis.
-- Return only valid JSON matching the schema.
+- Inspect the original scan and Grad-CAM together.
+- Do not invent findings.
+- Do not treat Grad-CAM as proof of disease.
+- Distinguish visual observations from model predictions.
+- If the diagnosis cannot be confidently verified, recommend clinical review.
+- Be cautious when interpreting proxy overlap metrics.
+- Return only JSON matching the supplied schema.
 
 Diagnostic report:
 {diagnostic_report}
@@ -99,26 +114,25 @@ Specialist model:
 
     def _messages_with_images(self, prompt, original_b64, heatmap_b64):
         content = [{"type": "text", "text": prompt}]
+
         if original_b64:
-            content.append(
-                {
-                    "type": "image_url",
-                    "image_url": {
-                        "url": f"data:image/jpeg;base64,{original_b64}",
-                        "detail": "high",
-                    },
-                }
-            )
+            content.append({
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:image/jpeg;base64,{original_b64}",
+                    "detail": "high",
+                },
+            })
+
         if heatmap_b64:
-            content.append(
-                {
-                    "type": "image_url",
-                    "image_url": {
-                        "url": f"data:image/jpeg;base64,{heatmap_b64}",
-                        "detail": "high",
-                    },
-                }
-            )
+            content.append({
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:image/jpeg;base64,{heatmap_b64}",
+                    "detail": "high",
+                },
+            })
+
         return [{"role": "user", "content": content}]
 
     def _messages_text_only(self, prompt):
@@ -128,7 +142,10 @@ Specialist model:
         response = self.client.chat.completions.create(
             model=model,
             messages=[
-                {"role": "system", "content": "Return only valid JSON matching the schema."},
+                {
+                    "role": "system",
+                    "content": "Return only valid JSON matching the supplied schema.",
+                },
                 *messages,
             ],
             temperature=0.0,
@@ -141,8 +158,10 @@ Specialist model:
                 },
             },
         )
-        text = response.choices[0].message.content
-        return RadiologyAuditResult.model_validate_json(text)
+
+        result = response.choices[0].message.content
+
+        return RadiologyAuditResult.model_validate_json(result)
 
     def evaluate(
         self,
@@ -153,43 +172,94 @@ Specialist model:
         specialist_selected_model,
     ):
         schema = RadiologyAuditResult.model_json_schema()
-        prompt = self.build_prompt(
-            diagnostic_report=diagnostic_report,
-            explanation=explanation,
-            specialist_selected_model=specialist_selected_model,
-        )
 
         original_b64 = encode_image_to_base64(image_path)
         heatmap_b64 = encode_image_to_base64(heatmap_path)
 
-        try:
-            return self._call_llm(
-                self.vision_model,
-                self._messages_with_images(prompt, original_b64, heatmap_b64),
-                schema,
-            )
-        except Exception:
-            fallback_prompt = f"""
-You are a senior radiologist performing a text-only fallback audit.
+        print("\n========== RADIOLOGY AUDIT ==========")
+        print(f"Original image available: {bool(original_b64)}")
+        print(f"Heatmap available: {bool(heatmap_b64)}")
 
-Original diagnostic report:
+        # Attempt vision evaluation when both images are available.
+        if self.vision_model and original_b64 and heatmap_b64:
+            try:
+                print(f"Using vision model: {self.vision_model}")
+
+                prompt = self.build_prompt(
+                    diagnostic_report,
+                    explanation,
+                    specialist_selected_model,
+                )
+
+                messages = self._messages_with_images(
+                    prompt,
+                    original_b64,
+                    heatmap_b64,
+                )
+
+                result = self._call_llm(
+                    self.vision_model,
+                    messages,
+                    schema,
+                )
+
+                print("Vision evaluation succeeded.")
+                print("Both images were submitted to the vision model.")
+
+                return result
+
+            except Exception as e:
+                print(f"Vision evaluation failed: {e}")
+                print("Switching to text-only evaluation.")
+
+        else:
+            print("Vision evaluation skipped.")
+
+            if not self.vision_model:
+                print("No vision model configured.")
+
+            if not original_b64:
+                print("Original image unavailable.")
+
+            if not heatmap_b64:
+                print("Heatmap image unavailable.")
+
+        # Text-only fallback.
+        print(f"Using text fallback model: {self.text_fallback_model}")
+
+        fallback_prompt = f"""
+You are an AI assistant performing a structured
+audit of a radiology diagnostic output.
+
+Diagnostic report:
 {diagnostic_report}
 
 Explainability context:
 {explanation}
 
+Specialist model:
+{specialist_selected_model}
+
 Tasks:
-- Assess whether the diagnosis is clinically supported.
-- Assess whether the heatmap explanation appears plausible based on the text summary.
-- Produce a seven-step clinical audit.
+- Assess diagnostic plausibility using supplied textual evidence.
+- Assess explainability limitations.
+- Produce exactly seven audit steps.
 - Return a trustworthiness score from 0 to 10.
-- Return one verdict: TRUST, REVIEW, or REJECT.
-- Provide a senior radiologist recommendation.
+- Return verdict: TRUST, REVIEW, or REJECT.
+- Provide a clinical_review_recommendation.
+- Do not claim visual verification.
+- Do not treat proxy Dice/IoU metrics as ground truth.
+- Recommend clinician review when evidence is insufficient.
 
 Return only valid JSON matching the schema.
 """
-            return self._call_llm(
-                self.text_fallback_model,
-                self._messages_text_only(fallback_prompt),
-                schema,
-            )
+
+        result = self._call_llm(
+            self.text_fallback_model,
+            self._messages_text_only(fallback_prompt),
+            schema,
+        )
+
+        print("Text-only evaluation succeeded.")
+
+        return result

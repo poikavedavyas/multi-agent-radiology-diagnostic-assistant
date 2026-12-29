@@ -1,6 +1,14 @@
+
+import torch
+
 from backend.app.agents.explainability_agent.explainability_model import ExplainabilityAgent
 from backend.app.agents.specialist_agent.specialist_infer import SpecialistAgent
-import torch
+from backend.app.agents.specialist_agent.specialist_config import (
+    PneumoniaConfig,
+    COVIDConfig,
+    StrokeConfig,
+    TumorConfig,
+)
 
 
 def explainability_node(state):
@@ -12,22 +20,26 @@ def explainability_node(state):
 
         if selected_model == "pneumonia":
             model = specialist_agent.pneumonia_model
-            class_names = ["normal", "pneumonia"]
+            config = PneumoniaConfig
+            grayscale = True
             specialist_result = state["pneumonia_prediction"]
 
         elif selected_model == "covid":
             model = specialist_agent.covid_model
-            class_names = ["normal", "covid"]
+            config = COVIDConfig
+            grayscale = False
             specialist_result = state["covid_prediction"]
 
         elif selected_model == "stroke":
             model = specialist_agent.stroke_model
-            class_names = ["haemorrhagic", "ischaemic", "normal"]
+            config = StrokeConfig
+            grayscale = True
             specialist_result = state["stroke_prediction"]
 
         elif selected_model == "tumor":
             model = specialist_agent.tumor_model
-            class_names = ["glioma", "meningioma", "no_tumor", "pituitary"]
+            config = TumorConfig
+            grayscale = True
             specialist_result = state["tumor_prediction"]
 
         else:
@@ -38,8 +50,10 @@ def explainability_node(state):
 
         explainer = ExplainabilityAgent(
             model=model,
-            class_names=class_names,
-            device=torch.device("cuda" if torch.cuda.is_available() else "cpu"),
+            class_names=config.class_names,
+            device=specialist_agent.device,
+            image_size=config.image_size,
+            grayscale=grayscale,
         )
 
         explanation = explainer.explain(
@@ -55,6 +69,7 @@ def explainability_node(state):
                 },
             },
             specialist_result=specialist_result,
+            target_class_idx=specialist_result["predicted_index"],
         )
 
         return {

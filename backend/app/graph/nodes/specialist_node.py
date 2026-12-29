@@ -5,10 +5,10 @@ def specialist_node(state):
     try:
         agent = SpecialistAgent()
         result = agent.predict(
-            state["image_tensor"],
-            state["region_label"],
-            state["modality_label"],
-        )
+        state["image_path"],
+        state["region_label"],
+        state["modality_label"],
+    )
 
         state["specialist_selected_model"] = result.selected_model
         state["pneumonia_prediction"] = result.pneumonia_prediction

@@ -10,7 +10,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import cm
 
 load_dotenv()
-BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+BACKEND_URL = os.getenv("BACKEND_URL", "http://backend:8000")
 
 st.set_page_config(page_title="Multi Agent Radiology Diagnostic System", layout="wide")
 st.title("Multi Agent Radiology Diagnostic System")
@@ -219,35 +219,31 @@ if result:
             audit = get_audit(result)
             explanation = get_explanation(result)
 
-            # Overlap report (manually computed)
-                    
-            overlap_report = explanation.get("overlap_report", {}) if isinstance(explanation, dict) else {}
+            # Quantitative Explainability Metrics
+            metrics = audit.get("audit_metrics", {}) if isinstance(audit, dict) else {}
 
-            if overlap_report and overlap_report.get("dice", 0) > 0:
-                st.subheader("Overlap & Coverage Report (Manually Computed)")
+            st.subheader("Quantitative Explainability Metrics")
 
-                c1, c2, c3 = st.columns(3)
-                with c1:
-                    st.metric(
-                        "Dice Coefficient",
-                        f"{overlap_report.get('dice', 0):.3f}",
-                    )
-                with c2:
-                    st.metric(
-                        "Coverage (Lesion Covered by Heatmap)",
-                        f"{overlap_report.get('coverage', 0):.3f}",
-                    )
-                with c3:
-                    st.metric(
-                        "Overall Overlap Score",
-                        f"{overlap_report.get('overall_overlap_score', 0):.1f}/10",
-                    )
+            c1, c2 = st.columns(2)
 
-                st.markdown(f"**Trust Level:** {overlap_report.get('trust_level', 'Unknown')}")
-                st.markdown(f"**Interpretation:** {overlap_report.get('description', 'N/A')}")
+            with c1:
+                dice = metrics.get("dice")
+                st.metric(
+                    "Dice Coefficient",
+                    f"{dice:.3f}" if dice is not None else "N/A"
+                )
 
-                st.markdown(f"**Trust Level:** {overlap_report.get('trust_level', 'Unknown')}")
-                st.markdown(f"**Interpretation:** {overlap_report.get('description', 'N/A')}")
+            with c2:
+                iou = metrics.get("iou")
+                st.metric(
+                    "Intersection over Union (IoU)",
+                    f"{iou:.3f}" if iou is not None else "N/A"
+                )
+
+            st.caption(
+                "Exploratory proxy-overlap metrics. These are not calculated "
+                "against expert-annotated ground-truth segmentation masks."
+            )
 
             if audit:
                 hv = audit.get("heatmap_verification", {})
@@ -255,7 +251,7 @@ if result:
 
                 # LLM-based heatmap verification metrics (secondary)
                 if hv:
-                    st.subheader("Heatmap Verification (LLM Interpretation)")
+                    st.subheader("LLM-Based Qualitative Heatmap Assessment")
                     c1, c2, c3, c4 = st.columns(4)
 
                     with c1:
@@ -316,7 +312,7 @@ if result:
                     )
                     st.markdown(f"- **Verdict:** {ca.get('verdict', 'No final verdict available.')}")
                     st.markdown(
-                        f"- **Senior Radiologist Recommendation:** {ca.get('senior_radiologist_recommendation', 'N/A')}"
+                        f"- **Senior Radiologist Recommendation:** {ca.get('clinical_review_recommendation', 'N/A')}"
                     )
                 else:
                     st.info("No clinical audit narrative available.")
@@ -325,6 +321,7 @@ if result:
     with tab3:
         st.subheader("Specialist Finalization")
         report = get_report(result)
+        st.write("Selected specialist:", report.get("selected_model"))
         explanation = get_explanation(result)
 
         with st.form("specialist_feedback_form"):
@@ -392,6 +389,7 @@ if result:
                 "filename": st.session_state.uploaded_name or "",
                 "image_path": st.session_state.uploaded_path or "",
                 "original_prediction": report.get("label", ""),
+                "specialist_model": report.get("selected_model", ""),
                 "region": report.get("region", ""),
                 "modality": report.get("modality", ""),
             }
