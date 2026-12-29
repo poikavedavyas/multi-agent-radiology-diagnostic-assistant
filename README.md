@@ -1,557 +1,167 @@
 # Multi-Agent Radiology Diagnostic System
 
-### An AI-powered medical imaging analysis and diagnostic report generation framework
+An AI-assisted radiology system that combines deep learning, multi-agent orchestration, explainable AI, and vision-language models to support medical image analysis and clinical report generation.
 
-A multi-agent medical imaging system built using **PyTorch, ResNet-18, LangGraph, FastAPI and Large Language Models**. The system analyses chest X-rays, brain CT scans and brain MRI scans through specialised deep learning models, generates visual explanations using Grad-CAM and Score-CAM, and produces structured diagnostic reports with an AI-powered clinical evaluation workflow.
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [System Architecture](#system-architecture)
-- [Supported Medical Imaging Tasks](#supported-medical-imaging-tasks)
-- [Multi-Agent Workflow](#multi-agent-workflow)
-- [Deep Learning Models](#deep-learning-models)
-- [Explainable AI](#explainable-ai)
-- [Diagnostic Report Generation](#diagnostic-report-generation)
-- [Clinical Evaluation Agent](#clinical-evaluation-agent)
-- [Model Evaluation](#model-evaluation)
-- [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Running the Project](#running-the-project)
-- [Example Workflow](#example-workflow)
-- [Future Enhancements](#future-enhancements)
-
----
-
-## Overview
-
-The Multi-Agent Radiology Diagnostic System is designed to bring together deep learning, computer vision, explainable AI and LLM-based reasoning within a unified medical imaging workflow.
-
-Instead of relying on a single classification model, the system uses multiple specialised agents. Each agent performs a dedicated task, and their outputs are coordinated through a LangGraph state-based workflow.
-
-The system first identifies the anatomical region and imaging modality. Based on these predictions, it selects the appropriate specialist model to analyse the image.
-
-The resulting prediction is then passed through an explainability module, report generation component and clinical evaluation agent.
-
-### Main objectives
-
-- Automate medical image classification across multiple imaging modalities.
-- Build a modular multi-agent architecture for specialised diagnostic tasks.
-- Generate visual explanations for deep learning predictions.
-- Produce structured diagnostic reports.
-- Evaluate diagnostic outputs through an LLM-powered clinical review workflow.
-- Support human review and feedback collection.
-
----
+The system uses specialist deep-learning models to analyse radiology images and generates diagnostic reports with visual explanations and an automated clinical audit.
 
 ## Key Features
 
-| Feature | Description |
-|---|---|
-| Multi-agent architecture | Coordinates specialised agents using LangGraph. |
-| Region classification | Identifies brain and chest images. |
-| Modality classification | Distinguishes CT, MRI and X-ray images. |
-| Specialist diagnosis | Uses four dedicated ResNet-18 models. |
-| Explainable AI | Generates Grad-CAM and Score-CAM heatmaps. |
-| Report generation | Produces structured diagnostic reports. |
-| Clinical evaluation | Evaluates predictions and generated reports. |
-| Confidence assessment | Includes model confidence in diagnostic outputs. |
-| Human-in-the-loop | Supports review and feedback collection. |
-| API integration | Provides backend prediction functionality through FastAPI. |
-
----
+- **Region Classification:** Identifies whether an image belongs to the chest or brain.
+- **Modality Classification:** Identifies X-ray, CT and MRI images.
+- **Specialist Models:** Separate ResNet-18 models for pneumonia, COVID-19, stroke and brain tumour classification.
+- **Multi-Agent Workflow:** Uses LangGraph to coordinate image analysis, specialist prediction, report generation, explainability and evaluation.
+- **Explainable AI:** Generates Grad-CAM and Score-CAM visualizations to inspect model attention.
+- **Diagnostic Report Generation:** Produces structured reports containing findings, impressions, clinical context and recommended follow-up.
+- **LLM-Based Clinical Audit:** Uses a vision-language model to assess diagnostic plausibility, anatomical alignment, heatmap relevance and report consistency.
+- **Quantitative Evaluation:** Calculates exploratory Dice and IoU proxy-overlap metrics.
+- **Human-in-the-Loop:** Supports specialist feedback, diagnosis correction and report finalization.
+- **PDF Export:** Allows users to download finalized radiology reports.
 
 ## System Architecture
 
-The system follows a modular, state-based multi-agent architecture implemented using LangGraph.
+The system uses LangGraph to orchestrate a multi-agent diagnostic workflow.
 
-### High-level architecture
+The Region Classification Agent and Modality Classification Agent execute in parallel after image preprocessing. Their outputs are combined and passed to the Specialist Agent, which selects the appropriate deep-learning model.
 
-```mermaid
-flowchart TD
-    A["Medical Image Input"] --> B["Image Preprocessing"]
-
-    B --> C["Region Classification Agent"]
-    B --> D["Modality Classification Agent"]
-
-    C --> E["Routing and State Management"]
-    D --> E
-
-    E --> F["Specialist Model Selection"]
-
-    F --> G["Pneumonia Specialist"]
-    F --> H["COVID-19 Specialist"]
-    F --> I["Stroke Specialist"]
-    F --> J["Brain Tumour Specialist"]
-
-    G --> K["Prediction Output"]
-    H --> K
-    I --> K
-    J --> K
-
-    K --> L["Explainability Agent"]
-    L --> M["Grad-CAM and Score-CAM"]
-
-    M --> N["Diagnostic Report Generation"]
-    N --> O["Clinical Evaluation Agent"]
-
-    O --> P["Final Structured Output"]
-    P --> Q["Human Review and Feedback"]
-```
-
-### Architecture design
-
-The workflow separates the system into independent agents with clearly defined responsibilities.
-
-- **Preprocessing:** Standardises medical images before inference.
-- **Routing:** Determines the anatomical region and imaging modality.
-- **Specialist diagnosis:** Performs task-specific image classification.
-- **Explainability:** Generates visual explanations of model predictions.
-- **Report generation:** Converts diagnostic outputs into structured reports.
-- **Clinical evaluation:** Reviews the generated diagnostic information.
-
-LangGraph manages the execution flow and shared state between these components.
-
----
-
-## Supported Medical Imaging Tasks
-
-The system currently supports three medical imaging modalities and four specialist diagnostic tasks.
-
-<details>
-<summary><strong>1. Chest X-ray – Pneumonia Detection</strong></summary>
-
-- Input: Chest X-ray images.
-- Model: Pneumonia specialist ResNet-18.
-- Classification:
-  - Normal
-  - Pneumonia
-- Output: Predicted class, confidence and visual explanation.
-
-</details>
-
-<details>
-<summary><strong>2. Chest CT – COVID-19 Classification</strong></summary>
-
-- Input: Chest CT images.
-- Model: COVID-19 specialist ResNet-18.
-- Classification:
-  - Normal / Non-COVID
-  - COVID-19
-- Output: Predicted class, confidence and visual explanation.
-
-</details>
-
-<details>
-<summary><strong>3. Brain CT – Stroke Classification</strong></summary>
-
-- Input: Brain CT images.
-- Model: Stroke specialist ResNet-18.
-- Classification:
-  - Haemorrhagic stroke
-  - Ischaemic stroke
-  - Normal
-- Output: Predicted class, confidence and visual explanation.
-
-</details>
-
-<details>
-<summary><strong>4. Brain MRI – Brain Tumour Classification</strong></summary>
-
-- Input: Brain MRI images.
-- Model: Brain tumour specialist ResNet-18.
-- Classification:
-  - Glioma
-  - Meningioma
-  - No tumour
-  - Pituitary tumour
-- Output: Predicted class, confidence and visual explanation.
-
-</details>
-
----
-
-## Multi-Agent Workflow
-
-### 1. Image Preprocessing Agent
-
-The input image is processed into a standardised format before being passed to the classification models.
-
-Processing steps include:
-
-1. Image loading.
-2. RGB conversion.
-3. Resizing to 224 × 224 pixels.
-4. Conversion into PyTorch tensors.
-5. ImageNet mean and standard deviation normalisation.
-
-This ensures consistent input formatting across the classification pipeline.
-
-### 2. Region Classification Agent
-
-The region classifier identifies the anatomical region represented in the input image.
-
-**Classes:**
-- Brain
-- Chest
-
-Architecture: ResNet-18.
-
-The output contains the predicted anatomical region, class index and prediction confidence.
-
-### 3. Modality Classification Agent
-
-The modality classifier determines the type of medical imaging input.
-
-**Classes:**
-- CT scan
-- MRI
-- X-ray
-
-Architecture: ResNet-18.
-
-The region and modality classifiers operate as parallel routing components. Their predictions are combined to determine the appropriate specialist model.
-
-### 4. Specialist Diagnostic Agent
-
-The specialist agent selects the corresponding classification model based on the region and modality predictions.
-
-It supports four independent diagnostic models:
-
-- Pneumonia classification.
-- COVID-19 classification.
-- Stroke classification.
-- Brain tumour classification.
-
-Each specialist produces class probabilities, a predicted label and confidence information.
-
-### 5. Explainability Agent
-
-The explainability agent generates visual explanations for the selected specialist model using Grad-CAM and Score-CAM.
-
-The resulting heatmaps and overlays are stored for inspection and inclusion in the diagnostic workflow.
-
-### 6. Report Generation Agent
-
-The report generation component combines the classification results and supporting information to produce a structured diagnostic report.
-
-### 7. Clinical Evaluation Agent
-
-The clinical evaluation agent analyses the diagnostic prediction, generated report and explainability information. It produces a structured evaluation and review recommendation.
-
----
-
-## Deep Learning Models
-
-All six classification models are based on the ResNet-18 architecture.
-
-| Model | Architecture | Output classes |
-|---|---|---|
-| Region Classifier | ResNet-18 | 2 |
-| Modality Classifier | ResNet-18 | 3 |
-| Pneumonia Specialist | ResNet-18 | 2 |
-| COVID-19 Specialist | ResNet-18 | 2 |
-| Stroke Specialist | ResNet-18 | 3 |
-| Brain Tumour Specialist | ResNet-18 | 4 |
-
-### Why ResNet-18?
-
-ResNet-18 provides a relatively lightweight convolutional neural network architecture with residual connections.
-
-It is suitable for building multiple independent classification models while maintaining a consistent model architecture throughout the system.
-
-The specialist models are independently trained for their respective classification tasks.
-
----
-
-## Explainable AI
-
-An important component of the system is the explainability agent.
-
-It integrates two visual explanation techniques:
-
-### Grad-CAM
-
-Gradient-weighted Class Activation Mapping uses gradients flowing into a convolutional layer to generate a class-specific localisation map.
-
-It highlights image regions that contribute to the selected model prediction.
-
-### Score-CAM
-
-Score-Weighted Class Activation Mapping uses activation maps and model prediction scores to construct visual explanations.
-
-It generates activation maps by evaluating the model response to masked image inputs.
-
-### Grad-CAM vs Score-CAM
-
-| Aspect | Grad-CAM | Score-CAM |
-|---|---|---|
-| Approach | Gradient-based | Activation and score-based |
-| Uses gradients | Yes | No |
-| Visual output | Heatmap | Heatmap |
-| Main purpose | Class-specific visual explanation | Class-specific visual explanation |
-
-### Generated outputs
-
-For each explanation, the system generates:
-
-- Grad-CAM heatmap.
-- Grad-CAM overlay.
-- Score-CAM heatmap.
-- Score-CAM overlay.
-- Explanation metadata in JSON format.
-
-Example output structure:
+The selected specialist performs the diagnostic prediction, followed by report generation, explainability and clinical evaluation.
 
 ```text
-outputs/
-│
-├── sample_heatmap.png
-├── sample_overlay.png
-├── sample_scorecam_heatmap.png
-├── sample_scorecam_overlay.png
-└── sample_explanation.json
+Radiology Image Upload
+        |
+        v
+Image Preprocessing
+        |
+        +----------------------+
+        |                      |
+        v                      v
+  Region Agent           Modality Agent
+        |                      |
+        |                      |
+        +----------+-----------+
+                   |
+                   v
+            Specialist Agent
+                   |
+                   v
+          Specialist Prediction
+                   |
+                   v
+          Report Generation
+                   |
+                   v
+          Explainability Agent
+          (Grad-CAM / Score-CAM)
+                   |
+                   v
+          Evaluation Agent
+          (Quantitative + LLM Audit)
+                   |
+                   v
+             Final Output
+                   |
+                   v
+       Human Feedback and
+       Report Finalization
 ```
 
-The explanation metadata contains information such as:
 
-- Predicted class.
-- Predicted class index.
-- Prediction confidence.
-- Activation coverage.
-- Mean activation.
-- Region and modality predictions.
-- Specialist model output.
-- Explanation output paths.
+## Specialist Models
 
-The system also includes quantitative heatmap analysis using activation coverage, mean activation, Dice and IoU overlap calculations.
+| Specialist | Task |
+|---|---|
+| Pneumonia | Pneumonia classification from chest X-rays |
+| COVID-19 | COVID-19 classification from chest CT images |
+| Stroke | Stroke classification from brain CT images |
+| Brain Tumour | Brain tumour classification from MRI images |
 
----
+The specialist models use ResNet-18 architectures.
 
-## Diagnostic Report Generation
+## Explainability and Evaluation
 
-The report generation component combines information from different agents to create structured diagnostic outputs.
+The explainability module generates:
 
-Information used includes:
+- Grad-CAM heatmaps and overlays.
+- Score-CAM heatmaps and overlays.
+- Explanation metadata.
 
-- Anatomical region.
-- Imaging modality.
-- Specialist model prediction.
-- Classification confidence.
-- Explainability results.
-- Diagnostic information.
+The evaluation module includes two complementary approaches:
 
-The report generation workflow is designed to provide an organised representation of the model's findings.
+**1. Quantitative Evaluation**
+- Dice coefficient.
+- Intersection over Union (IoU).
 
----
+These are exploratory proxy-overlap measurements calculated using intensity-derived reference masks. They are not ground-truth segmentation metrics.
 
-## Clinical Evaluation Agent
+**2. Qualitative Evaluation**
 
-The project includes an LLM-powered clinical evaluation component that reviews the generated diagnostic output.
-
-It uses a structured evaluation workflow with Pydantic schemas to organise the results.
-
-### Evaluation components
-
-**1. Heatmap verification**
-
-Evaluates explanation-related properties such as:
-
-- Coverage score.
-- Overlap score.
+A vision-language model evaluates:
+- Heatmap coverage.
+- Heatmap overlap.
 - Feature relevance.
 - Anatomical alignment.
-- Support for the predicted diagnosis.
+- Diagnostic plausibility.
+- Clinical consistency.
+- Overall report trustworthiness.
 
-**2. Clinical audit**
-
-Produces a structured audit containing:
-
-- Audit steps.
-- Trustworthiness score.
-- Clinical review recommendation.
-- Evaluation summary.
-- Final verdict.
-
-### Evaluation verdicts
-
-| Verdict | Meaning |
-|---|---|
-| TRUST | Output is recommended for acceptance within the evaluation workflow. |
-| REVIEW | Additional human review is recommended. |
-| REJECT | Output is not recommended for acceptance. |
-
-### LLM integration
-
-The evaluation workflow integrates Groq-hosted language models, including:
-
-- Llama 4 Scout for vision-based evaluation.
-- Llama 3.3 as a text-based fallback.
-
-Pydantic schemas are used to structure the evaluation outputs.
-
-### Human-in-the-loop feedback
-
-The system also includes a feedback workflow for collecting human review information.
-
-This supports:
-
-- Review of generated predictions.
-- Feedback collection.
-- Storage of feedback records.
-- Experimental feedback-based model improvement.
-
----
-
-## Model Evaluation
-
-The project includes quantitative evaluation of the region and modality classification models using:
-
-- Accuracy.
-- Precision.
-- Recall.
-- F1-score.
-- Confusion matrix.
-- Class-wise classification reports.
-
-### Region Classifier Results
-
-<details open>
-<summary><strong>Evaluation results</strong></summary>
-
-| Metric | Result |
-|---|---:|
-| Total images evaluated | 19,648 |
-| Accuracy | 99.97% |
-| Macro precision | 99.96% |
-| Macro recall | 99.98% |
-| Macro F1-score | 99.97% |
-
-**Class-wise results**
-
-| Class | Precision | Recall | F1-score |
-|---|---:|---:|---:|
-| Brain | 99.99% | 99.97% | 99.98% |
-| Chest | 99.93% | 99.98% | 99.96% |
-
-**Confusion matrix**
-
-```text
-[[13796     4]
- [    1  5847]]
-```
-
-</details>
-
-### Modality Classifier Results
-
-<details open>
-<summary><strong>Evaluation results</strong></summary>
-
-| Metric | Result |
-|---|---:|
-| Total images evaluated | 25,979 |
-| Accuracy | 99.86% |
-| Macro precision | 99.84% |
-| Macro recall | 99.88% |
-| Macro F1-score | 99.86% |
-
-**Class-wise results**
-
-| Class | Precision | Recall | F1-score |
-|---|---:|---:|---:|
-| CT scan | 99.94% | 99.82% | 99.88% |
-| MRI | 99.66% | 99.83% | 99.75% |
-| X-ray | 99.93% | 100.00% | 99.97% |
-
-**Confusion matrix**
-
-```text
-[[13085    24     0]
- [    8  7094     4]
- [    0     0  5764]]
-```
-
-</details>
-
-### Evaluation tools
-
-The evaluation pipeline uses Python, PyTorch, NumPy and scikit-learn to calculate classification metrics and generate confusion matrices.
-
----
+The LLM assessment is supplementary and does not replace independent radiologist evaluation or clinical validation.
 
 ## Technology Stack
 
-| Category | Technologies |
+| Component | Technology |
 |---|---|
-| Programming language | Python |
-| Deep learning | PyTorch |
-| Computer vision | Torchvision, PIL, NumPy |
-| Model architecture | ResNet-18 |
-| Multi-agent orchestration | LangGraph |
+| Programming Language | Python |
+| Deep Learning | PyTorch, Torchvision |
+| Model Architecture | ResNet-18 |
 | Explainable AI | Grad-CAM, Score-CAM |
-| LLM integration | Groq API, Llama models |
-| Structured validation | Pydantic |
+| Agent Orchestration | LangGraph |
+| Vision-Language Model | Groq API |
 | Backend | FastAPI |
-| Frontend / review interface | Streamlit |
-| Evaluation | scikit-learn |
-| Version control | Git, GitHub |
-
----
+| Frontend | Streamlit |
+| Image Processing | OpenCV, Pillow |
+| Validation | Pydantic |
+| PDF Generation | ReportLab |
+| Containerization | Docker, Docker Compose |
 
 ## Project Structure
-
-The project is organised into separate modules for agents, model inference, datasets, graph orchestration, services and testing.
 
 ```text
 radiology-multi-agent/
 │
 ├── backend/
-│   └── app/
-│       ├── agents/
-│       │   ├── region_agent/
-│       │   ├── modality_agent/
-│       │   ├── specialist_agent/
-│       │   ├── explainability_agent/
-│       │   ├── report_agent/
-│       │   └── evaluation_agent/
-│       │
-│       ├── graph/
-│       │   ├── nodes/
-│       │   ├── state.py
-│       │   └── run_graph_demo.py
-│       │
-│       ├── datasets/
-│       │   └── specialist_agent/
-│       │       ├── pneumonia/
-│       │       ├── covid_ct/
-│       │       ├── stroke_ct/
-│       │       └── tumor_mri/
-│       │
-│       └── services/
+│   ├── app/
+│   │   ├── agents/
+│   │   │   ├── region_agent/
+│   │   │   ├── modality_agent/
+│   │   │   ├── specialist_agent/
+│   │   │   ├── explainability_agent/
+│   │   │   ├── evaluation_agent/
+│   │   │   ├── graph_state.py
+│   │   │   └── pipeline_graph.py
+│   │   │
+│   │   ├── api/
+│   │   ├── graph/
+│   │   │   └── nodes/
+│   │   ├── models/
+│   │   └── services/
+│   │
+│   └── requirements.txt
 │
 ├── frontend/
+│   └── streamlit_app.py
+│
+├── notebooks/
+│   └── check_and_retrain.py
 │
 ├── testing/
 │
-├── notebooks/
-│
 ├── data/
 │
-├── output/
-│
-├── README.md
-└── requirements.txt
+├── docker-compose.yml
+├── Dockerfile
+└── README.md
 ```
 
----
-
-## Installation
+## Installation and Setup
 
 ### 1. Clone the repository
 
@@ -564,150 +174,95 @@ cd radiology-multi-agent
 
 ```bash
 python -m venv venv
-```
-
-Activate it:
-
-**macOS / Linux**
-
-```bash
 source venv/bin/activate
-```
-
-**Windows**
-
-```bash
-venv\Scripts\activate
 ```
 
 ### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the appropriate backend configuration directory.
+Create a `.env` file using the environment variable names required by the backend configuration.
 
-```env
-GROQ_API_KEY=your_groq_api_key
-```
+Add your Groq API key and other required configuration values.
 
-The Groq API key is used by the LLM-based report and evaluation components.
+Do not commit `.env` or API credentials to GitHub.
 
----
+### 5. Add datasets and model weights
 
-## Running the Project
+Place the required datasets and trained model checkpoints in the locations expected by the specialist model configurations.
 
-### Run the LangGraph demonstration
+Datasets and model weights are not included in the repository.
 
-From the project root:
+## Running Locally
 
-```bash
-python -m backend.app.graph.run_graph_demo
-```
-
-This executes the graph demonstration workflow.
-
-### Run the FastAPI backend
-
-Start the backend using the project's FastAPI application entry point:
+**Start the FastAPI backend:**
 
 ```bash
 uvicorn backend.app.main:app --reload
 ```
 
-The FastAPI application exposes the prediction workflow through its configured API routes.
-
-The full prediction endpoint is:
-
-```text
-POST /predict/full
-```
-
-### Run the frontend
-
-The project includes a Streamlit-based review interface for interacting with diagnostic outputs and reviewing results.
-
-Run the Streamlit application using its corresponding frontend entry point:
+**Start the Streamlit frontend in another terminal:**
 
 ```bash
-streamlit run frontend/app.py
+streamlit run frontend/streamlit_app.py
 ```
 
----
+The frontend communicates with the backend through the configured `BACKEND_URL`, which defaults to:
 
-## Example Workflow
+```text
+http://127.0.0.1:8000
+```
 
-A typical execution follows these stages:
+## Running with Docker
 
-**Input:** A medical image.
+```bash
+docker compose up --build
+```
 
-**Step 1 – Preprocessing**
+## API Endpoints
 
-The image is loaded, resized and normalised.
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict/full` | Runs the complete diagnostic workflow |
+| `POST /predict/audit` | Runs the audit workflow |
+| `POST /feedback` | Saves specialist feedback |
+| `POST /report/finalize` | Finalizes a reviewed report |
 
-**Step 2 – Region classification**
+## Testing
 
-The region classifier predicts whether the image represents the brain or chest.
+Run the automated tests:
 
-**Step 3 – Modality classification**
+```bash
+python -m pytest testing/ -q
+```
 
-The modality classifier predicts CT, MRI or X-ray.
+Some specialist explainability tests require local dataset images. Tests are skipped when their sample images are unavailable.
 
-**Step 4 – Specialist selection**
+To run the explainability demonstration manually:
 
-The system selects the corresponding specialist model.
+```bash
+python testing/test_scorecam.py
+```
 
-**Step 5 – Diagnostic classification**
+## Limitations
 
-The specialist model generates a predicted class and class probabilities.
+- Model performance requires further independent evaluation on held-out datasets.
+- Dice and IoU currently use intensity-derived proxy masks rather than expert-annotated lesion masks.
+- LLM-based clinical audit scores are subjective and may contain errors.
+- Feedback-based retraining is an offline proof of concept and is not automatically integrated into live inference.
+- Direct DICOM and NIfTI inference is not currently supported by the main image-upload pipeline.
+- The system is a research prototype and is not intended for autonomous clinical diagnosis.
 
-**Step 6 – Explainability**
+## Disclaimer
 
-Grad-CAM and Score-CAM generate visual explanations.
+This project is developed for educational and research purposes. Its predictions and generated reports are AI-assisted outputs and must not be used as a substitute for professional medical diagnosis or radiologist review.
 
-**Step 7 – Report generation**
+## Author
 
-The prediction and associated information are assembled into a structured report.
-
-**Step 8 – Clinical evaluation**
-
-The evaluation agent produces a structured audit and a TRUST, REVIEW or REJECT recommendation.
-
-**Final output:** A structured diagnostic result containing classification information, confidence, visual explanations, report information and evaluation results.
-
----
-
-## Future Enhancements
-
-Potential directions for extending the framework include:
-
-- Improving independent evaluation across all specialist models.
-- Incorporating expert-annotated segmentation masks for localisation evaluation.
-- Adding more medical imaging modalities and diagnostic categories.
-- Integrating retrieval-augmented generation for medical knowledge support.
-- Enhancing human-in-the-loop feedback and model improvement.
-- Improving explanation faithfulness and stability evaluation.
-- Deploying the complete system as a scalable cloud application.
-
----
-
-## Project Significance
-
-This project combines multiple areas of modern AI engineering into one integrated application:
-
-- Deep learning and medical image classification.
-- Computer vision and transfer learning.
-- Multi-agent systems and workflow orchestration.
-- Large Language Model integration.
-- Explainable Artificial Intelligence.
-- Structured evaluation and human-in-the-loop workflows.
-- Backend API development and application integration.
-
-The framework demonstrates how specialised AI components can be coordinated into a modular end-to-end medical imaging analysis system.
-
----
-
-**Disclaimer:** This project is developed for educational and research purposes. Its outputs are not a substitute for professional medical diagnosis or clinical decision-making.
+**Vedavyas S. Poika**  
+B.Tech Computer Science and Engineering  
+National Institute of Technology Calicut
