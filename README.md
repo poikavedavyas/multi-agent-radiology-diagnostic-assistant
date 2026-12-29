@@ -19,11 +19,7 @@ The system uses specialist deep-learning models to analyse radiology images and 
 
 ## System Architecture
 
-The system uses LangGraph to orchestrate a multi-agent diagnostic workflow.
-
-The Region Classification Agent and Modality Classification Agent execute in parallel after image preprocessing. Their outputs are combined and passed to the Specialist Agent, which selects the appropriate deep-learning model.
-
-The selected specialist performs the diagnostic prediction, followed by report generation, explainability and clinical evaluation.
+The application follows a sequential LangGraph workflow:
 
 ```text
 Radiology Image Upload
@@ -31,39 +27,37 @@ Radiology Image Upload
         v
 Image Preprocessing
         |
-        +----------------------+
-        |                      |
-        v                      v
-  Region Agent           Modality Agent
-        |                      |
-        |                      |
-        +----------+-----------+
-                   |
-                   v
-            Specialist Agent
-                   |
-                   v
-          Specialist Prediction
-                   |
-                   v
-          Report Generation
-                   |
-                   v
-          Explainability Agent
-          (Grad-CAM / Score-CAM)
-                   |
-                   v
-          Evaluation Agent
-          (Quantitative + LLM Audit)
-                   |
-                   v
-             Final Output
-                   |
-                   v
-       Human Feedback and
-       Report Finalization
+        v
+Region Classification
+        |
+        v
+Modality Classification
+        |
+        v
+Specialist Model Selection
+        |
+        v
+Specialist Prediction
+        |
+        v
+Diagnostic Report Generation
+        |
+        v
+Explainability (Grad-CAM / Score-CAM)
+        |
+        v
+LLM-Based Clinical Audit
+        |
+        v
+Final Evaluation Output
+        |
+        v
+Streamlit Frontend
+        |
+        v
+Specialist Feedback and
+Report Finalization
 ```
-
 
 ## Specialist Models
 
